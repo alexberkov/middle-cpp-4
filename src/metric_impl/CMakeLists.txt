@@ -4,6 +4,7 @@ add_executable(${target}
     tests/code_lines_count.cpp
     tests/cyclomatic_complexity.cpp
     tests/parameters_count.cpp
+    tests/test_metric.h
 )
 
 target_link_libraries(${target}

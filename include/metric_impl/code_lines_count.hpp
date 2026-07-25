@@ -1,31 +1,17 @@
 #pragma once
-#include <unistd.h>
 
-#include <algorithm>
-#include <array>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <functional>
-#include <iostream>
-#include <ranges>
-#include <sstream>
 #include <string>
-#include <variant>
-#include <vector>
 
 #include "metric.hpp"
 
 namespace analyzer::metric::metric_impl {
 
-struct CodeLinesCountMetric final : IMetric {
-    static inline const std::string kName = "Code lines count";
+struct CodeLinesCountMetric final: IMetric {
+    static constexpr std::string kName = "Code lines count";
 
 protected:
-    std::string Name() const override;
-
-    MetricResult::ValueType CalculateImpl(const function::Function& f) const override;};
+    [[nodiscard]] std::string Name() const override;
+    [[nodiscard]] MetricResult::ValueType CalculateImpl(const function::Function& f) const override;
+};
 
 }  // namespace analyzer::metric::metric_impl
