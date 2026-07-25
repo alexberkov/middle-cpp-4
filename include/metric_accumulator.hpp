@@ -1,20 +1,12 @@
 #pragma once
-#include <unistd.h>
 
 #include <algorithm>
 #include <any>
 #include <array>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <functional>
-#include <iostream>
 #include <ranges>
-#include <sstream>
 #include <string>
-#include <variant>
 #include <vector>
 
 #include "metric.hpp"
@@ -39,14 +31,15 @@ struct MetricsAccumulator {
     void RegisterAccumulator(const std::string &metric_name, std::unique_ptr<Accumulator> acc) {
         accumulators.emplace(metric_name, std::move(acc));
     }
+
     template <typename Accumulator>
     const Accumulator &GetFinalizedAccumulator(const std::string &metric_name) const {
-        auto metric_accululator = accumulators.at(metric_name);
-        metric_accululator->Finalize();
-        return dynamic_cast<const Accumulator&>(*metric_accululator);
+        const auto metric_accumulator = accumulators.at(metric_name);
+        metric_accumulator->Finalize();
+        return dynamic_cast<const Accumulator&>(*metric_accumulator);
     }
-    void AccumulateNextFunctionResults(const std::vector<metric::MetricResult> &metric_results) const;
 
+    void AccumulateNextFunctionResults(const std::vector<metric::MetricResult> &metric_results) const;
     void ResetAccumulators();
 
 private:

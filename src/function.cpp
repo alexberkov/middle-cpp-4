@@ -1,20 +1,9 @@
 #include "function.hpp"
 
 #include <unistd.h>
-
-#include <algorithm>
-#include <array>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <filesystem>
-#include <fstream>
-#include <functional>
-#include <iostream>
 #include <ranges>
-#include <sstream>
 #include <string>
-#include <variant>
 #include <vector>
 
 #include "file.hpp"
@@ -26,10 +15,10 @@ namespace rs = std::ranges;
 
 namespace analyzer::function {
 
-std::vector<Function> FunctionExtractor::Get(const analyzer::file::File &file) {
+std::vector<Function> FunctionExtractor::Get(const file::File &file) {
     std::vector<Function> functions;
     size_t start = 0;
-    const std::string marker = "(function_definition";
+    constexpr std::string marker = "(function_definition";
     const std::string &ast = file.ast;
 
     while ((start = ast.find(marker, start)) != std::string::npos) {
@@ -48,12 +37,13 @@ std::vector<Function> FunctionExtractor::Get(const analyzer::file::File &file) {
         auto name_loc = GetNameLocation(func_ast);
         std::string func_name = GetNameFromSource(func_ast, file.source_lines);
 
-        Function func{.filename = file.name, .class_name = std::nullopt, .name = func_name, .ast = func_ast};
+        Function func {
+            .filename = file.name, .class_name = std::nullopt,
+            .name = func_name, .ast = func_ast
+        };
 
-        auto class_info = FindEnclosingClass(ast, name_loc);
-        if (class_info) {
+        if (auto class_info = FindEnclosingClass(ast, name_loc))
             func.class_name = GetClassNameFromSource(*class_info, file.source_lines);
-        }
 
         functions.push_back(func);
         start = end;
@@ -63,32 +53,33 @@ std::vector<Function> FunctionExtractor::Get(const analyzer::file::File &file) {
 }
 
 FunctionExtractor::FunctionNameLocation FunctionExtractor::GetNameLocation(const std::string &function_ast) {
-    size_t id_pos = function_ast.find("(identifier");
+    const size_t id_pos = function_ast.find("(identifier");
     if (id_pos == std::string::npos)
         return {};
 
-    size_t coord_start = function_ast.find('[', id_pos);
-    size_t coord_end = function_ast.find(']', coord_start);
+    const size_t coord_start = function_ast.find('[', id_pos);
+    const size_t coord_end = function_ast.find(']', coord_start);
     std::string coords = function_ast.substr(coord_start + 1, coord_end - coord_start - 1);
 
     size_t comma = coords.find(',');
-    Position start{static_cast<size_t>(ToInt(coords.substr(0, comma))),
-                   static_cast<size_t>(ToInt(coords.substr(comma + 2)))};
+    const Position start{static_cast<size_t>(ToInt(coords.substr(0, comma))),
+                         static_cast<size_t>(ToInt(coords.substr(comma + 2)))};
 
-    size_t dash = function_ast.find('[', coord_end);
-    size_t end_bracket = function_ast.find(']', dash);
+    const size_t dash = function_ast.find('[', coord_end);
+    const size_t end_bracket = function_ast.find(']', dash);
     std::string end_coords = function_ast.substr(dash + 1, end_bracket - dash - 1);
 
     comma = end_coords.find(',');
-    Position end{static_cast<size_t>(ToInt(end_coords.substr(0, comma))),
-                 static_cast<size_t>(ToInt(end_coords.substr(comma + 2)))};
+    const Position end{static_cast<size_t>(ToInt(end_coords.substr(0, comma))),
+                       static_cast<size_t>(ToInt(end_coords.substr(comma + 2)))};
 
     return {start, end, ""};
 }
 
-std::string FunctionExtractor::GetNameFromSource(const std::string &function_ast,
-                                                 const std::vector<std::string> &lines) {
-    auto loc = GetNameLocation(function_ast);
+std::string FunctionExtractor::GetNameFromSource(
+    const std::string &function_ast, const std::vector<std::string> &lines
+) {
+    const auto loc = GetNameLocation(function_ast);
     if (loc.start.line >= lines.size())
         return "unknown";
 
@@ -99,10 +90,11 @@ std::string FunctionExtractor::GetNameFromSource(const std::string &function_ast
     return target_line.substr(loc.start.col, loc.end.col - loc.start.col);
 }
 
-std::optional<FunctionExtractor::ClassInfo>
-FunctionExtractor::FindEnclosingClass(const std::string &ast, const FunctionNameLocation &func_loc) {
+std::optional<FunctionExtractor::ClassInfo>FunctionExtractor::FindEnclosingClass(
+    const std::string &ast, const FunctionNameLocation &func_loc
+) {
     size_t class_pos = 0;
-    const std::string class_marker = "(class_definition";
+    constexpr std::string class_marker = "(class_definition";
     std::optional<ClassInfo> last_enclosing_class;
 
     while ((class_pos = ast.find(class_marker, class_pos)) != std::string::npos) {
@@ -112,7 +104,7 @@ FunctionExtractor::FindEnclosingClass(const std::string &ast, const FunctionName
 
         size_t comma = coords.find(',');
         Position class_start{static_cast<size_t>(ToInt(coords.substr(0, comma))),
-                             static_cast<size_t>(ToInt(coords.substr(comma + 1)))};
+                             static_cast<size_t>(ToInt(coords.substr(comma + 2)))};
 
         size_t dash = ast.find('-', coord_end);
         size_t second_coord_start = ast.find('[', dash);
@@ -121,7 +113,7 @@ FunctionExtractor::FindEnclosingClass(const std::string &ast, const FunctionName
 
         comma = end_coords.find(',');
         Position class_end{static_cast<size_t>(ToInt(end_coords.substr(0, comma))),
-                           static_cast<size_t>(ToInt(end_coords.substr(comma + 1)))};
+                           static_cast<size_t>(ToInt(end_coords.substr(comma + 2)))};
 
         if (func_loc.start.line > class_start.line ||
             (func_loc.start.line == class_start.line && func_loc.start.col >= class_start.col)) {
@@ -150,18 +142,19 @@ FunctionExtractor::FindEnclosingClass(const std::string &ast, const FunctionName
     return last_enclosing_class;
 }
 
-std::string FunctionExtractor::GetClassNameFromSource(const ClassInfo &class_info,
-                                                      const std::vector<std::string> &lines) {
+std::string FunctionExtractor::GetClassNameFromSource(
+    const ClassInfo &class_info, const std::vector<std::string> &lines
+) {
     if (class_info.start.line >= lines.size())
         return "unknown";
 
     const std::string &class_line = lines[class_info.start.line];
 
-    size_t class_pos = class_line.find("class");
+    const size_t class_pos = class_line.find("class");
     if (class_pos == std::string::npos)
         return "unknown";
 
-    size_t name_start = class_line.find_first_not_of(" \t", class_pos + 5);
+    const size_t name_start = class_line.find_first_not_of(" \t", class_pos + 5);
     if (name_start == std::string::npos)
         return "unknown";
 

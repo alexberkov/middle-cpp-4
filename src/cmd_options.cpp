@@ -11,7 +11,7 @@ namespace analyzer::cmd {
 
 namespace po = boost::program_options;
 
-ProgramOptions::ProgramOptions() : desc_("Allowed options") {
+ProgramOptions::ProgramOptions(): desc_("Allowed options") {
     desc_.add_options()("help,h", "Display help message")(
         "file,f", po::value<std::vector<std::string>>(&files_)->required()->multitoken(),
         "List of files to process (required)");
@@ -19,12 +19,12 @@ ProgramOptions::ProgramOptions() : desc_("Allowed options") {
 
 ProgramOptions::~ProgramOptions() = default;
 
-bool ProgramOptions::Parse(int argc, char *argv[]) {
+bool ProgramOptions::Parse(const int argc, char *argv[]) const {
     try {
         po::variables_map vm;
         po::store(po::command_line_parser(argc, argv).options(desc_).run(), vm);
 
-        if (vm.count("help")) {
+        if (vm.contains("help")) {
             desc_.print(std::cout);
             return false;
         }

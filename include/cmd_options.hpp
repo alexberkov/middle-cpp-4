@@ -12,9 +12,9 @@ public:
     ProgramOptions();
     ~ProgramOptions();
 
-    bool Parse(int argc, char *argv[]);
+    bool Parse(int argc, char *argv[]) const;
 
-    const std::vector<std::string> &GetFiles() const { return files_; }
+    [[nodiscard]] const std::vector<std::string> &GetFiles() const { return files_; }
 
 private:
     std::vector<std::string> files_;
